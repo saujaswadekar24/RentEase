@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RentEase — Rent Smart, Live Light</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#080a0f;--surface:#0f1218;--surface2:#161b24;--surface3:#1e2535;--surface4:#252d3f;
+  --text:#eef0f5;--text2:#8a93a8;--text3:#4a5468;
+  --blue:#3b7dff;--blue2:#5b95ff;--green:#22d3a0;--amber:#ffb347;--red:#ff5c5c;
+  --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.1);
+  --radius:12px;--radius-sm:8px;--radius-lg:18px;--radius-xl:26px;
+  --font:'DM Sans',sans-serif;--font-display:'Syne',sans-serif;
+  --shadow:0 8px 32px rgba(0,0,0,0.4);--glow:0 0 40px rgba(59,125,255,0.15);
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.6;min-height:100vh;overflow-x:hidden}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--surface4);border-radius:2px}
+
+/* ── TOAST ── */
+.toast-container{position:fixed;top:68px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{background:rgba(22,27,36,0.97);backdrop-filter:blur(24px);border:0.5px solid var(--border2);border-radius:var(--radius-lg);padding:14px 16px;min-width:300px;max-width:360px;display:flex;align-items:flex-start;gap:10px;pointer-events:all;transform:translateX(120%);transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1);box-shadow:var(--shadow)}
+.toast.show{transform:translateX(0)}
+.toast.hide{transform:translateX(120%);transition:transform 0.3s ease-in}
+.toast-icon{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.toast-icon.success{background:rgba(34,211,160,0.15);color:var(--green)}
+.toast-icon.info{background:rgba(59,125,255,0.15);color:var(--blue)}
+.toast-body{flex:1}
+.toast-title{font-size:13px;font-weight:600;margin-bottom:2px;font-family:var(--font-display)}
+.toast-msg{font-size:12px;color:var(--text2);line-height:1.4}
+.toast-close{font-size:18px;color:var(--text3);cursor:pointer;flex-shrink:0;line-height:1;margin-top:-1px}
+.toast-bar{height:2px;background:var(--blue);border-radius:1px;margin-top:8px;animation:toastBar 4.2s linear forwards}
+@keyframes toastBar{from{width:100%}to{width:0%}}
+
+/* ── NAV ── */
+.nav{position:sticky;top:0;z-index:100;background:rgba(8,10,15,0.8);backdrop-filter:blur(24px);border-bottom:0.5px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:56px}
+.nav-logo{display:flex;align-items:center;gap:8px;font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--text);cursor:pointer;letter-spacing:-0.3px}
+.logo-mark{width:28px;height:28px;background:var(--blue);border-radius:8px;display:grid;place-items:center;font-size:13px}
+.nav-links{display:flex;gap:24px}
+.nav-links a{font-size:13px;color:var(--text2);text-decoration:none;cursor:pointer;transition:color 0.2s;font-weight:500}
+.nav-links a:hover{color:var(--text)}
+.nav-actions{display:flex;gap:8px;align-items:center}
+.btn-ghost{background:transparent;border:0.5px solid var(--border2);color:var(--text);font-size:13px;padding:6px 16px;border-radius:20px;cursor:pointer;font-family:var(--font);font-weight:500;transition:all 0.2s}
+.btn-ghost:hover{background:var(--surface2);border-color:var(--border2)}
+.btn-blue{background:var(--blue);border:none;color:#fff;font-size:13px;padding:7px 18px;border-radius:20px;cursor:pointer;font-family:var(--font);font-weight:600;transition:all 0.2s}
+.btn-blue:hover{background:var(--blue2);transform:scale(1.02)}
+
+/* ── PAGES ── */
+.page{display:none;animation:pageIn 0.3s ease}
+.page.active{display:block}
+@keyframes pageIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── LOGIN / SIGNUP ── */
+.auth-wrap{min-height:92vh;display:flex;align-items:center;justify-content:center;padding:32px;position:relative}
+.auth-bg{position:absolute;inset:0;background:radial-gradient(ellipse 60% 50% at 50% 0%,rgba(59,125,255,0.12),transparent);pointer-events:none}
+.auth-card{background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--radius-xl);padding:40px 36px;width:100%;max-width:400px;position:relative;z-index:1;box-shadow:var(--shadow)}
+.auth-logo{display:flex;align-items:center;gap:8px;font-family:var(--font-display);font-size:18px;font-weight:700;justify-content:center;margin-bottom:28px}
+.auth-title{font-family:var(--font-display);font-size:24px;font-weight:700;text-align:center;margin-bottom:6px;letter-spacing:-0.4px}
+.auth-sub{font-size:14px;color:var(--text2);text-align:center;margin-bottom:28px}
+.form-group{margin-bottom:14px}
+.form-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:6px;display:block;font-weight:600}
+.form-input{width:100%;background:var(--surface2);border:0.5px solid var(--border2);color:var(--text);font-size:14px;padding:11px 14px;border-radius:var(--radius-sm);font-family:var(--font);outline:none;transition:border-color 0.2s}
+.form-input:focus{border-color:var(--blue)}
+.form-input::placeholder{color:var(--text3)}
+.btn-full{width:100%;background:var(--blue);border:none;color:#fff;font-size:15px;font-weight:600;padding:13px;border-radius:var(--radius-sm);cursor:pointer;font-family:var(--font-display);transition:all 0.2s;margin-top:4px;letter-spacing:-0.2px}
+.btn-full:hover{background:var(--blue2);transform:scale(1.01)}
+.auth-divider{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--text3);font-size:12px}
+.auth-divider::before,.auth-divider::after{content:'';flex:1;height:0.5px;background:var(--border)}
+.social-row{display:flex;gap:10px}
+.social-btn{flex:1;background:var(--surface2);border:0.5px solid var(--border2);color:var(--text);font-size:13px;padding:10px;border-radius:var(--radius-sm);cursor:pointer;font-family:var(--font);font-weight:500;transition:all 0.2s;text-align:center}
+.social-btn:hover{background:var(--surface3)}
+.auth-footer{text-align:center;margin-top:20px;font-size:13px;color:var(--text2)}
+.auth-footer a{color:var(--blue);cursor:pointer;font-weight:500}
+.err-msg{background:rgba(255,92,92,0.08);border:0.5px solid rgba(255,92,92,0.3);border-radius:var(--radius-sm);padding:10px 14px;font-size:13px;color:var(--red);margin-bottom:14px;display:none}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:0}
+
+/* ── USER MENU ── */
+.user-avatar{width:30px;height:30px;border-radius:50%;background:var(--blue);display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;cursor:pointer;border:1.5px solid rgba(59,125,255,0.4)}
+.user-menu{position:relative}
+.user-dd{position:absolute;top:42px;right:0;background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--radius-lg);padding:6px;min-width:175px;box-shadow:var(--shadow);display:none;z-index:200}
+.user-dd.open{display:block;animation:pageIn 0.15s ease}
+.dd-item{display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:13px;color:var(--text2);cursor:pointer;border-radius:var(--radius-sm);transition:all 0.15s}
+.dd-item:hover{background:var(--surface2);color:var(--text)}
+.dd-item.danger{color:var(--red)}
+.dd-item.danger:hover{background:rgba(255,92,92,0.06)}
+.dd-sep{height:0.5px;background:var(--border);margin:4px 0}
+
+/* ── HERO ── */
+.hero{min-height:86vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:60px 28px 80px;position:relative;overflow:hidden}
+.hero-orb1{position:absolute;width:700px;height:700px;border-radius:50%;background:radial-gradient(circle,rgba(59,125,255,0.1) 0%,transparent 65%);top:-100px;left:50%;transform:translateX(-50%);pointer-events:none}
+.hero-orb2{position:absolute;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(34,211,160,0.06) 0%,transparent 70%);bottom:0;right:-100px;pointer-events:none}
+.hero-badge{display:inline-flex;align-items:center;gap:7px;background:rgba(59,125,255,0.1);border:0.5px solid rgba(59,125,255,0.25);border-radius:20px;padding:5px 14px;font-size:12px;color:var(--blue2);margin-bottom:32px;font-weight:500;font-family:var(--font-display)}
+.hero-dot{width:6px;height:6px;background:var(--green);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(0.75)}}
+.hero h1{font-family:var(--font-display);font-size:clamp(40px,6.5vw,72px);font-weight:800;letter-spacing:-2px;line-height:1.04;margin-bottom:20px;background:linear-gradient(160deg,#fff 30%,rgba(255,255,255,0.55) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{font-size:17px;color:var(--text2);max-width:500px;margin:0 auto 40px;font-weight:300;line-height:1.65}
+.search-bar{display:flex;align-items:center;background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--radius-lg);padding:5px 5px 5px 18px;max-width:560px;width:100%;margin:0 auto 52px;gap:10px;box-shadow:var(--shadow)}
+.search-bar select{background:transparent;border:none;color:var(--text2);font-size:13px;font-family:var(--font);outline:none;cursor:pointer;padding:5px 0;max-width:120px}
+.search-bar input{flex:1;background:transparent;border:none;color:var(--text);font-size:14px;font-family:var(--font);outline:none;padding:5px 0}
+.search-bar input::placeholder{color:var(--text3)}
+.search-sep{width:0.5px;height:20px;background:var(--border2)}
+.btn-search{background:var(--blue);border:none;color:#fff;font-size:13px;font-weight:600;padding:10px 20px;border-radius:var(--radius-sm);cursor:pointer;font-family:var(--font-display);white-space:nowrap;transition:all 0.2s}
+.btn-search:hover{background:var(--blue2)}
+.hero-stats{display:flex;gap:36px;flex-wrap:wrap;justify-content:center}
+.hero-stat{text-align:center}
+.hero-stat-val{font-family:var(--font-display);font-size:22px;font-weight:700;letter-spacing:-0.5px}
+.hero-stat-lbl{font-size:12px;color:var(--text3);margin-top:2px}
+.hero-divider{width:0.5px;height:36px;background:var(--border);align-self:center}
+
+/* ── SECTIONS ── */
+.section{padding:56px 28px}
+.section-hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:28px}
+.section-title{font-family:var(--font-display);font-size:26px;font-weight:700;letter-spacing:-0.5px}
+.section-link{font-size:13px;color:var(--blue2);cursor:pointer;font-weight:500}
+
+/* ── CATEGORIES ── */
+.cat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.cat-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:22px 18px;cursor:pointer;transition:all 0.25s;position:relative;overflow:hidden}
+.cat-card::after{content:'';position:absolute;inset:0;border-radius:var(--radius-lg);background:linear-gradient(135deg,rgba(59,125,255,0.06),transparent);opacity:0;transition:opacity 0.25s}
+.cat-card:hover{border-color:rgba(59,125,255,0.3);transform:translateY(-2px)}
+.cat-card:hover::after{opacity:1}
+.cat-icon{font-size:26px;margin-bottom:12px;display:block}
+.cat-name{font-family:var(--font-display);font-size:14px;font-weight:600;margin-bottom:3px}
+.cat-count{font-size:11px;color:var(--text3)}
+
+/* ── PRODUCTS ── */
+.product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.product-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;cursor:pointer;transition:all 0.25s;position:relative}
+.product-card:hover{border-color:rgba(59,125,255,0.25);transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,0.35)}
+.product-img{width:100%;height:152px;display:flex;align-items:center;justify-content:center;background:var(--surface2);font-size:48px;position:relative}
+.avail-dot{position:absolute;top:10px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 2.5px rgba(34,211,160,0.2)}
+.avail-dot.busy{background:var(--amber);box-shadow:0 0 0 2.5px rgba(255,179,71,0.2)}
+.product-body{padding:14px}
+.product-name{font-family:var(--font-display);font-size:13px;font-weight:600;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.product-cat{font-size:11px;color:var(--text3);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px}
+.product-rating{display:flex;align-items:center;gap:4px;margin-bottom:8px}
+.stars{color:var(--amber);font-size:10px;letter-spacing:1px}
+.rating-n{font-size:11px;color:var(--text3)}
+.product-price{display:flex;align-items:baseline;gap:3px;margin-bottom:10px}
+.price-val{font-family:var(--font-display);font-size:17px;font-weight:700;color:var(--text)}
+.price-unit{font-size:11px;color:var(--text3)}
+.btn-rent{width:100%;background:var(--blue);border:none;color:#fff;font-size:12px;font-weight:600;padding:8px;border-radius:var(--radius-sm);cursor:pointer;font-family:var(--font-display);transition:all 0.2s}
+.btn-rent:hover{background:var(--blue2)}
+
+/* ── BENEFITS ── */
+.benefits-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.benefit-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:26px 22px;text-align:center}
+.benefit-icon{font-size:30px;margin-bottom:12px}
+.benefit-title{font-family:var(--font-display);font-size:15px;font-weight:600;margin-bottom:6px}
+.benefit-desc{font-size:13px;color:var(--text2);line-height:1.55}
+
+/* ── REVIEWS ── */
+.reviews-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.review-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:20px}
+.review-hd{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+.review-name{font-family:var(--font-display);font-size:13px;font-weight:600}
+.review-date{font-size:11px;color:var(--text3)}
+.review-text{font-size:13px;color:var(--text2);line-height:1.6}
+
+/* ── CTA ── */
+.cta-section{margin:0 28px 60px;background:linear-gradient(135deg,rgba(59,125,255,0.1) 0%,rgba(59,125,255,0.03) 100%);border:0.5px solid rgba(59,125,255,0.18);border-radius:var(--radius-xl);padding:56px 36px;text-align:center}
+.cta-section h2{font-family:var(--font-display);font-size:34px;font-weight:800;letter-spacing:-0.8px;margin-bottom:10px}
+.cta-section p{font-size:16px;color:var(--text2);margin-bottom:28px}
+.cta-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn-cta{background:var(--blue);border:none;color:#fff;font-size:15px;font-weight:600;padding:14px 28px;border-radius:var(--radius-lg);cursor:pointer;font-family:var(--font-display);transition:all 0.2s;letter-spacing:-0.2px}
+.btn-cta:hover{background:var(--blue2);transform:scale(1.02)}
+.btn-cta-out{background:transparent;border:0.5px solid var(--border2);color:var(--text);font-size:15px;font-weight:500;padding:14px 28px;border-radius:var(--radius-lg);cursor:pointer;font-family:var(--font);transition:all 0.2s}
+.btn-cta-out:hover{background:var(--surface)}
+
+/* ── FOOTER ── */
+.footer{background:var(--surface);border-top:0.5px solid var(--border);padding:40px 28px 24px;margin-top:60px}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:32px;margin-bottom:28px}
+.footer-brand p{font-size:13px;color:var(--text3);margin-top:8px;line-height:1.6;max-width:220px}
+.footer-col h4{font-family:var(--font-display);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:var(--text3);margin-bottom:12px}
+.footer-col a{display:block;font-size:13px;color:var(--text2);text-decoration:none;margin-bottom:8px;cursor:pointer;transition:color 0.2s}
+.footer-col a:hover{color:var(--text)}
+.footer-btm{display:flex;justify-content:space-between;align-items:center;padding-top:20px;border-top:0.5px solid var(--border)}
+.footer-btm p{font-size:12px;color:var(--text3)}
+.chat-btn{position:fixed;bottom:28px;right:28px;width:50px;height:50px;border-radius:50%;background:var(--blue);border:none;color:#fff;font-size:18px;cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 20px rgba(59,125,255,0.4);transition:all 0.2s;z-index:90}
+.chat-btn:hover{transform:scale(1.08);background:var(--blue2)}
+
+/* ── LISTING ── */
+.listing-layout{display:grid;grid-template-columns:210px 1fr;gap:20px;padding:28px;align-items:start}
+.sidebar{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:18px;position:sticky;top:66px}
+.sidebar-label{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;font-family:var(--font-display)}
+.sidebar-section{margin-bottom:22px}
+.filter-opt{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px;color:var(--text2);cursor:pointer}
+.filter-opt:hover{color:var(--text)}
+.filter-opt input[type=checkbox]{accent-color:var(--blue);width:13px;height:13px;cursor:pointer}
+.price-range{width:100%;accent-color:var(--blue);margin:8px 0}
+.price-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-top:3px}
+.listing-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.listing-title{font-family:var(--font-display);font-size:19px;font-weight:700}
+.sort-sel{background:var(--surface);border:0.5px solid var(--border2);color:var(--text);font-size:13px;padding:7px 12px;border-radius:var(--radius-sm);font-family:var(--font);outline:none;cursor:pointer}
+.apply-btn{width:100%;background:var(--blue);border:none;color:#fff;font-size:13px;font-weight:600;padding:10px;border-radius:var(--radius-sm);cursor:pointer;font-family:var(--font-display);margin-top:4px;transition:all 0.2s}
+.apply-btn:hover{background:var(--blue2)}
+
+/* ── DETAIL ── */
+.detail-layout{display:grid;grid-template-columns:1fr 1fr;gap:48px;padding:36px 28px;align-items:start}
+.gallery-main{background:var(--surface2);border-radius:var(--radius-xl);height:300px;display:flex;align-items:center;justify-content:center;font-size:72px;margin-bottom:10px;border:0.5px solid var(--border)}
+.gallery-thumbs{display:flex;gap:7px}
+.thumb{width:64px;height:48px;background:var(--surface2);border:0.5px solid var(--border);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;transition:all 0.2s}
+.thumb.active,.thumb:hover{border-color:var(--blue)}
+.detail-cat{font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px}
+.detail-title{font-family:var(--font-display);font-size:26px;font-weight:700;letter-spacing:-0.4px;margin-bottom:12px}
+.detail-rating{display:flex;align-items:center;gap:8px;margin-bottom:18px}
+.trust-badges{display:flex;gap:7px;margin-bottom:22px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:5px;background:rgba(34,211,160,0.08);border:0.5px solid rgba(34,211,160,0.25);border-radius:20px;padding:3px 10px;font-size:11px;color:var(--green);font-weight:500}
+.pricing-toggle{display:flex;background:var(--surface2);border-radius:var(--radius-sm);padding:3px;margin-bottom:18px;border:0.5px solid var(--border)}
+.price-tab{flex:1;padding:7px;text-align:center;font-size:13px;font-weight:500;border-radius:7px;cursor:pointer;transition:all 0.2s;color:var(--text2);font-family:var(--font-display)}
+.price-tab.active{background:var(--surface3);color:var(--text)}
+.price-display{font-family:var(--font-display);font-size:32px;font-weight:800;margin-bottom:5px;letter-spacing:-1px}
+.price-note{font-size:13px;color:var(--text3);margin-bottom:22px}
+.cal{background:var(--surface2);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:14px;margin-bottom:22px}
+.cal-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-family:var(--font-display);font-size:13px;font-weight:600}
+.cal-days{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.cal-dn{font-size:10px;color:var(--text3);padding:4px 0;font-weight:500}
+.cal-d{font-size:11px;padding:5px 3px;border-radius:6px;cursor:pointer;transition:all 0.15s;color:var(--text2)}
+.cal-d:hover{background:var(--surface3)}
+.cal-d.today{background:var(--blue);color:#fff;font-weight:700}
+.cal-d.available{color:var(--text)}
+.cal-d.unavailable{color:var(--text3);cursor:default;opacity:0.35;text-decoration:line-through}
+.cal-d.selected{background:rgba(59,125,255,0.2);color:var(--blue);font-weight:600}
+.detail-actions{display:flex;flex-direction:column;gap:9px}
+.btn-full-cart{width:100%;padding:13px;border-radius:var(--radius-lg);font-size:14px;font-weight:600;cursor:pointer;font-family:var(--font-display);transition:all 0.2s;border:0.5px solid var(--border2);background:var(--surface2);color:var(--text)}
+.btn-full-cart:hover{background:var(--surface3)}
+.btn-full-rent{width:100%;padding:13px;border-radius:var(--radius-lg);font-size:14px;font-weight:600;cursor:pointer;font-family:var(--font-display);transition:all 0.2s;border:none;background:var(--blue);color:#fff}
+.btn-full-rent:hover{background:var(--blue2)}
+
+/* ── HOW IT WORKS ── */
+.steps-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0}
+.step-card{padding:30px 22px;text-align:center}
+.step-num{width:48px;height:48px;border-radius:50%;background:var(--blue);color:#fff;font-family:var(--font-display);font-size:17px;font-weight:700;display:grid;place-items:center;margin:0 auto 14px}
+.step-icon{font-size:24px;margin-bottom:10px}
+.step-title{font-family:var(--font-display);font-size:15px;font-weight:600;margin-bottom:6px}
+.step-desc{font-size:13px;color:var(--text2);line-height:1.55}
+
+/* ── DASHBOARD ── */
+.dash-layout{display:grid;grid-template-columns:192px 1fr;gap:0;min-height:80vh}
+.dash-side{background:var(--surface);border-right:0.5px solid var(--border);padding:22px 0}
+.dash-item{display:flex;align-items:center;gap:9px;padding:9px 18px;font-size:13px;color:var(--text2);cursor:pointer;transition:all 0.2s;border-left:2px solid transparent}
+.dash-item:hover,.dash-item.active{color:var(--text);background:rgba(255,255,255,0.03)}
+.dash-item.active{border-left-color:var(--blue);color:var(--blue)}
+.dash-content{padding:26px}
+.dash-title{font-family:var(--font-display);font-size:21px;font-weight:700;letter-spacing:-0.4px}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0 24px}
+.stat-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:16px}
+.stat-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:5px;font-family:var(--font-display)}
+.stat-val{font-family:var(--font-display);font-size:21px;font-weight:700}
+.rental-list{display:flex;flex-direction:column;gap:9px}
+.rental-item{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:14px;display:flex;align-items:center;gap:12px}
+.rental-emoji{width:42px;height:42px;background:var(--surface2);border-radius:var(--radius-sm);display:grid;place-items:center;font-size:18px;flex-shrink:0}
+.rental-info{flex:1;min-width:0}
+.rental-name{font-family:var(--font-display);font-size:13px;font-weight:600;margin-bottom:2px}
+.rental-dates{font-size:11px;color:var(--text3)}
+.rental-status{font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px}
+.status-active{background:rgba(34,211,160,0.1);color:var(--green)}
+.status-return{background:rgba(255,179,71,0.1);color:var(--amber)}
+
+/* ── CHECKOUT ── */
+.checkout-layout{display:grid;grid-template-columns:1fr 370px;gap:24px;padding:28px}
+.co-section-title{font-family:var(--font-display);font-size:15px;font-weight:600;margin-bottom:14px}
+.co-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:18px;margin-bottom:14px}
+.pay-methods{display:flex;flex-direction:column;gap:7px}
+.pay-method{display:flex;align-items:center;gap:12px;padding:11px;border:0.5px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;transition:all 0.2s}
+.pay-method.active{border-color:var(--blue);background:rgba(59,125,255,0.05)}
+.pay-icon{width:30px;height:22px;border-radius:4px;background:var(--surface2);display:grid;place-items:center;font-size:11px}
+.pay-name{font-size:13px;font-weight:500;flex:1}
+.pay-radio{width:15px;height:15px;border-radius:50%;border:0.5px solid var(--border2);background:transparent;display:grid;place-items:center;flex-shrink:0}
+.pay-radio.checked::after{content:'';width:7px;height:7px;border-radius:50%;background:var(--blue);display:block}
+.order-summary{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:18px;position:sticky;top:66px}
+.order-item{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.order-img{width:44px;height:44px;background:var(--surface2);border-radius:var(--radius-sm);display:grid;place-items:center;font-size:18px;overflow:hidden}
+.order-name{font-family:var(--font-display);font-size:13px;font-weight:600}
+.order-sub{font-size:11px;color:var(--text3)}
+.order-line{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;color:var(--text2)}
+.order-sep{height:0.5px;background:var(--border);margin:8px 0}
+.order-total{display:flex;justify-content:space-between;font-family:var(--font-display);font-size:15px;font-weight:700;padding:7px 0}
+
+/* ── SUCCESS OVERLAY ── */
+.success-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);backdrop-filter:blur(12px);z-index:9000;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.3s}
+.success-overlay.show{opacity:1;pointer-events:all}
+.success-modal{background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--radius-xl);padding:46px 38px;text-align:center;max-width:420px;width:90%;transform:scale(0.88);transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1)}
+.success-overlay.show .success-modal{transform:scale(1)}
+.success-check{width:70px;height:70px;border-radius:50%;background:rgba(34,211,160,0.1);border:0.5px solid rgba(34,211,160,0.3);display:grid;place-items:center;font-size:30px;margin:0 auto 18px;animation:popIn 0.5s cubic-bezier(0.34,1.56,0.64,1) 0.2s both}
+@keyframes popIn{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+.success-title{font-family:var(--font-display);font-size:22px;font-weight:800;letter-spacing:-0.4px;margin-bottom:7px}
+.success-sub{font-size:14px;color:var(--text2);line-height:1.6;margin-bottom:7px}
+.success-product{font-family:var(--font-display);font-size:14px;font-weight:600;color:var(--blue);margin-bottom:22px}
+.success-details{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:26px}
+.success-detail{background:var(--surface2);border-radius:var(--radius-sm);padding:9px 14px;font-size:12px;text-align:center}
+.success-detail-lbl{color:var(--text3);margin-bottom:3px}
+.success-detail-val{font-family:var(--font-display);font-weight:600;font-size:13px}
+.btn-done{background:var(--green);border:none;color:#fff;font-size:14px;font-weight:600;padding:12px 28px;border-radius:var(--radius-lg);cursor:pointer;font-family:var(--font-display);margin-right:8px;transition:all 0.2s}
+.btn-done:hover{background:#1db88c}
+.btn-dash{background:transparent;border:0.5px solid var(--border2);color:var(--text);font-size:14px;font-weight:500;padding:12px 22px;border-radius:var(--radius-lg);cursor:pointer;font-family:var(--font);transition:all 0.2s}
+.btn-dash:hover{background:var(--surface2)}
+
+@media(max-width:720px){
+  .nav-links{display:none}
+  .listing-layout,.detail-layout,.checkout-layout,.dash-layout{grid-template-columns:1fr}
+  .footer-grid{grid-template-columns:1fr 1fr}
+  .hero h1{font-size:36px}
+  .form-row{grid-template-columns:1fr}
+  .stats-row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- SUCCESS OVERLAY -->
+<div class="success-overlay" id="successOverlay">
+  <div class="success-modal">
+    <div class="success-check">✓</div>
+    <div class="success-title">Booking Confirmed!</div>
+    <div class="success-sub">You have successfully booked</div>
+    <div class="success-product" id="successProduct">PlayStation (PS5)</div>
+    <div class="success-details">
+      <div class="success-detail"><div class="success-detail-lbl">Duration</div><div class="success-detail-val" id="successDuration">3 Days</div></div>
+      <div class="success-detail"><div class="success-detail-lbl">Delivery</div><div class="success-detail-val">Today, 4 hrs</div></div>
+      <div class="success-detail"><div class="success-detail-lbl">Total Paid</div><div class="success-detail-val">₹1,117</div></div>
+      <div class="success-detail"><div class="success-detail-lbl">Order ID</div><div class="success-detail-val" id="successOrderId">#RE8821</div></div>
+    </div>
+    <div>
+      <button class="btn-done" onclick="closeSuccess()">Done</button>
+      <button class="btn-dash" onclick="closeSuccess();showPage('dashboard')">View Rentals</button>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-logo" onclick="showPage('home')">
+    <div class="logo-mark">📦</div>
+    RentEase
+  </div>
+  <div class="nav-links">
+    <a onclick="showPage('listing')">Products</a>
+    <a onclick="showPage('how')">How It Works</a>
+    <a onclick="showPage('home')">Pricing</a>
+    <a onclick="showPage('dashboard')">Dashboard</a>
+  </div>
+  <div class="nav-actions" id="navActions"></div>
+</nav>
+
+<!-- ===== LOGIN ===== -->
+<div class="page" id="page-login">
+  <div class="auth-wrap">
+    <div class="auth-bg"></div>
+    <div class="auth-card">
+      <div class="auth-logo"><div class="logo-mark">📦</div> RentEase</div>
+      <div class="auth-title">Welcome back</div>
+      <div class="auth-sub">Sign in to your account to continue</div>
+      <div class="err-msg" id="loginError">Incorrect credentials. Try: user@rentease.in / rent123</div>
+      <div class="form-group"><label class="form-label">Email Address</label><input type="email" class="form-input" id="loginEmail" placeholder="you@example.com"></div>
+      <div class="form-group"><label class="form-label">Password</label><input type="password" class="form-input" id="loginPassword" placeholder="Enter your password"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text2);cursor:pointer"><input type="checkbox" style="accent-color:var(--blue)"> Remember me</label>
+        <a style="font-size:13px;color:var(--blue);cursor:pointer;font-weight:500">Forgot password?</a>
+      </div>
+      <button class="btn-full" onclick="doLogin()">Sign In</button>
+      <div class="auth-divider">or continue with</div>
+      <div class="social-row">
+        <div class="social-btn" onclick="doSocialLogin('Google')">🌐 Google</div>
+        <div class="social-btn" onclick="doSocialLogin('Apple')"> Apple</div>
+      </div>
+      <div class="auth-footer">Don't have an account? <a onclick="showPage('signup')">Sign up free</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SIGNUP ===== -->
+<div class="page" id="page-signup">
+  <div class="auth-wrap">
+    <div class="auth-bg"></div>
+    <div class="auth-card">
+      <div class="auth-logo"><div class="logo-mark">📦</div> RentEase</div>
+      <div class="auth-title">Create account</div>
+      <div class="auth-sub">Start renting in minutes. No commitments.</div>
+      <div class="form-row" style="margin-bottom:14px">
+        <div class="form-group"><label class="form-label">First Name</label><input type="text" class="form-input" placeholder="Priya"></div>
+        <div class="form-group"><label class="form-label">Last Name</label><input type="text" class="form-input" placeholder="Ramesh"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Email Address</label><input type="email" class="form-input" placeholder="you@example.com"></div>
+      <div class="form-group"><label class="form-label">Phone Number</label><input type="text" class="form-input" placeholder="+91 98765 43210"></div>
+      <div class="form-group"><label class="form-label">Password</label><input type="password" class="form-input" placeholder="Create a strong password"></div>
+      <div style="margin-bottom:18px"><label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--text2);cursor:pointer;line-height:1.5"><input type="checkbox" style="accent-color:var(--blue);margin-top:2px"> I agree to the <span style="color:var(--blue)">Terms of Service</span> and <span style="color:var(--blue)">Privacy Policy</span></label></div>
+      <button class="btn-full" onclick="doSignup()">Create Account</button>
+      <div class="auth-footer">Already have an account? <a onclick="showPage('login')">Sign in</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== HOME ===== -->
+<div class="page" id="page-home">
+  <div class="hero">
+    <div class="hero-orb1"></div>
+    <div class="hero-orb2"></div>
+    <div class="hero-badge"><div class="hero-dot"></div>Available in 12 cities across India</div>
+    <h1>Rent What You Need,<br>When You Need It</h1>
+    <p>Skip the purchase. Access premium gaming gear, appliances & tools — delivered to your door, returned with ease.</p>
+    <div class="search-bar">
+      <select><option>All Categories</option><option>Gaming</option><option>Entertainment</option><option>Appliances</option><option>Tools & Home</option></select>
+      <div class="search-sep"></div>
+      <input type="text" placeholder="Search products... e.g. PS5, Projector, Air Fryer" />
+      <button class="btn-search" onclick="showPage('listing')">Search</button>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="hero-stat-val">50,000+</div><div class="hero-stat-lbl">Happy Renters</div></div>
+      <div class="hero-divider"></div>
+      <div class="hero-stat"><div class="hero-stat-val">14</div><div class="hero-stat-lbl">Products Available</div></div>
+      <div class="hero-divider"></div>
+      <div class="hero-stat"><div class="hero-stat-val">4.9★</div><div class="hero-stat-lbl">Avg. Rating</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-hd"><div class="section-title">Browse Categories</div><div class="section-link" onclick="showPage('listing')">View all →</div></div>
+    <div class="cat-grid">
+      <div class="cat-card" onclick="showPage('listing')"><span class="cat-icon">🎮</span><div class="cat-name">Gaming</div><div class="cat-count">3 products</div></div>
+      <div class="cat-card" onclick="showPage('listing')"><span class="cat-icon">🎬</span><div class="cat-name">Entertainment</div><div class="cat-count">2 products</div></div>
+      <div class="cat-card" onclick="showPage('listing')"><span class="cat-icon">🏠</span><div class="cat-name">Appliances</div><div class="cat-count">6 products</div></div>
+      <div class="cat-card" onclick="showPage('listing')"><span class="cat-icon">🔧</span><div class="cat-name">Tools & Home</div><div class="cat-count">4 products</div></div>
+    </div>
+  </div>
+
+  <div class="section" style="padding-top:0">
+    <div class="section-hd"><div class="section-title">Trending Now</div><div class="section-link" onclick="showPage('listing')">See all →</div></div>
+    <div class="product-grid">
+      <div class="product-card" onclick="showPage('detail')"><div class="product-img">🎮<div class="avail-dot"></div></div><div class="product-body"><div class="product-name">PlayStation (PS5)</div><div class="product-cat">Gaming</div><div class="product-rating"><span class="stars">★★★★★</span><span class="rating-n">4.9 (204)</span></div><div class="product-price"><span class="price-val">₹700</span><span class="price-unit">/ day</span></div><button class="btn-rent" onclick="event.stopPropagation();guardedCheckout('PlayStation (PS5)','₹700')">Rent Now</button></div></div>
+      <div class="product-card" onclick="showPage('detail')"><div class="product-img">📽️<div class="avail-dot"></div></div><div class="product-body"><div class="product-name">Projector</div><div class="product-cat">Entertainment</div><div class="product-rating"><span class="stars">★★★★★</span><span class="rating-n">4.8 (156)</span></div><div class="product-price"><span class="price-val">₹600</span><span class="price-unit">/ day</span></div><button class="btn-rent" onclick="event.stopPropagation();guardedCheckout('Projector','₹600')">Rent Now</button></div></div>
+      <div class="product-card" onclick="showPage('detail')"><div class="product-img">💇<div class="avail-dot"></div></div><div class="product-body"><div class="product-name">Dyson Hair Dryer</div><div class="product-cat">Appliances</div><div class="product-rating"><span class="stars">★★★★★</span><span class="rating-n">4.9 (183)</span></div><div class="product-price"><span class="price-val">₹500</span><span class="price-unit">/ day</span></div><button class="btn-rent" onclick="event.stopPropagation();guardedCheckout('Dyson Hair Dryer','₹500')">Rent Now</button></div></div>
+      <div class="product-card" onclick="showPage('detail')"><div class="product-img">🔊<div class="avail-dot"></div></div><div class="product-body"><div class="product-name">Party Speaker</div><div class="product-cat">Entertainment</div><div class="product-rating"><span class="stars">★★★★★</span><span class="rating-n">4.8 (97)</span></div><div class="product-price"><span class="price-val">₹400</span><span class="price-unit">/ day</span></div><button class="btn-rent" onclick="event.stopPropagation();guardedCheckout('Party Speaker','₹400')">Rent Now</button></div></div>
+    </div>
+  </div>
+
+  <div class="section" style="padding-top:0">
+    <div class="section-hd"><div class="section-title">Why RentEase?</div></div>
+    <div class="benefits-grid">
+      <div class="benefit-card"><div class="benefit-icon">💰</div><div class="benefit-title">Pay only for what you use</div><div class="benefit-desc">Save up to 90% compared to buying. Daily, weekly, and monthly plans available.</div></div>
+      <div class="benefit-card"><div class="benefit-icon">🚚</div><div class="benefit-title">Same-day delivery</div><div class="benefit-desc">Express delivery within 4 hours in metro cities. Free pickup on return.</div></div>
+      <div class="benefit-card"><div class="benefit-icon">🛡️</div><div class="benefit-title">Fully insured & sanitized</div><div class="benefit-desc">Every product is deep-cleaned, tested, and covered under our damage protection policy.</div></div>
+      <div class="benefit-card"><div class="benefit-icon">♻️</div><div class="benefit-title">Eco-friendly choice</div><div class="benefit-desc">Reduce waste and carbon footprint. Renting is the sustainable way to live smart.</div></div>
+    </div>
+  </div>
+
+  <div class="section" style="padding-top:0">
+    <div class="section-hd"><div class="section-title">What our renters say</div></div>
+    <div class="reviews-grid">
+      <div class="review-card"><div class="review-hd"><div class="avatar" style="background:#3b7dff">MS</div><div><div class="review-name">Milli Sheth</div><div class="review-date">⭐⭐⭐⭐⭐ · 2 days ago</div></div></div><div class="review-text">"Rented the PS5 for the weekend — incredible experience. Saved ₹55,000 and got it delivered in 3 hours. Absolutely seamless!"</div></div>
+      <div class="review-card"><div class="review-hd"><div class="avatar" style="background:#22d3a0">SW</div><div><div class="review-name">Saujas Wadekar</div><div class="review-date">⭐⭐⭐⭐⭐ · 5 days ago</div></div></div><div class="review-text">"Used the projector and party speaker for my birthday. Rented for 2 days at ₹2,000 total — way better than buying!"</div></div>
+      <div class="review-card"><div class="review-hd"><div class="avatar" style="background:#ffb347">PR</div><div><div class="review-name">Priya Ramesh</div><div class="review-date">⭐⭐⭐⭐⭐ · 1 week ago</div></div></div><div class="review-text">"The Dyson dryer was in perfect condition. Customer support extended my rental smoothly. 10/10 would rent again!"</div></div>
+    </div>
+  </div>
+
+  <div class="cta-section">
+    <h2>Ready to rent smarter?</h2>
+    <p>Join 50,000+ city residents who choose access over ownership.</p>
+    <div class="cta-btns">
+      <button class="btn-cta" onclick="showPage('listing')">Explore Products</button>
+      <button class="btn-cta-out" onclick="showPage('how')">How It Works</button>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-grid">
+      <div class="footer-brand"><div class="nav-logo" style="margin-bottom:8px"><div class="logo-mark">📦</div>RentEase</div><p>Urban rental platform for gaming gear, appliances & tools. Rent smart. Live light.</p></div>
+      <div class="footer-col"><h4>Company</h4><a>About Us</a><a>Careers</a><a>Press</a><a>Blog</a></div>
+      <div class="footer-col"><h4>Support</h4><a>Help Center</a><a>Contact Us</a><a>Return Policy</a><a>Damage Cover</a></div>
+      <div class="footer-col"><h4>Legal</h4><a>Privacy Policy</a><a>Terms of Use</a><a>Cookie Policy</a></div>
+    </div>
+    <div class="footer-btm"><p>© 2025 RentEase Technologies Pvt. Ltd.</p><p>Made with care for Indian cities</p></div>
+  </footer>
+</div>
+
+<!-- ===== LISTING ===== -->
+<div class="page" id="page-listing">
+  <div style="padding:22px 28px 0"><div style="font-family:var(--font-display);font-size:22px;font-weight:700;letter-spacing:-0.3px">All Products <span style="font-size:14px;font-weight:400;color:var(--text3);letter-spacing:0">(14 products)</span></div></div>
+  <div class="listing-layout">
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Category</div>
+        <label class="filter-opt"><input type="checkbox" checked> Gaming</label>
+        <label class="filter-opt"><input type="checkbox" checked> Entertainment</label>
+        <label class="filter-opt"><input type="checkbox" checked> Appliances</label>
+        <label class="filter-opt"><input type="checkbox" checked> Tools & Home</label>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Price per day</div>
+        <input type="range" class="price-range" min="0" max="1000" value="700" oninput="document.getElementById('priceVal').textContent='₹'+this.value">
+        <div class="price-labels"><span>₹0</span><span id="priceVal">₹700</span><span>₹700+</span></div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Duration</div>
+        <label class="filter-opt"><input type="checkbox" checked> Daily</label>
+        <label class="filter-opt"><input type="checkbox"> Weekly</label>
+        <label class="filter-opt"><input type="checkbox"> Monthly</label>
+      </div>
+      <button class="apply-btn">Apply Filters</button>
+    </div>
+    <div>
+      <div class="listing-hd"><div class="listing-title">Showing 14 results</div><select class="sort-sel"><option>Sort: Popularity</option><option>Price: Low to High</option><option>Price: High to Low</option><option>Newest First</option></select></div>
+      <div class="product-grid">
+        <!-- GAMING -->
+        <div class="product-card" onclick="showPage('detail')"><div class="product-img">🎮<div class="avail-dot"></div></div><div class="product-body"><div class="product-name">PlayStation (PS5)</div><div class="product-cat">Gaming</div><div class="product-rating"><span class="stars">★★★★★</span><span class="rating-n">4.9</span></div><div class="product-price"><span class="price-val">₹700</span><span class="price-unit">/ day</span></div><button class="btn-rent" onclick="event.stopPropagation();guardedCheckout('PlayStation (PS5)','₹700')">Rent Now</button></div></div>
+        <div class="product-card" onclick="showPage('detail')"><div class="product-img">🕹️<div class="avail-dot"></div></div><div class="product-body"><div class="product-name">PS Controllers</div><div class="product-cat">Gaming</div><div class="product-rating"><span class="stars">★★★★★</span><span class="rating-n">4.8</span></div><div class="product-price"><span class="price-val">₹150</span><span class="price-unit">/ day</span></div><button class="btn-rent" onclick="event.stopPropagation();guardedCheckout('PS Controllers','₹150')">Rent Now</button></div></div>
+        <div class="product-card" onclick="showPage('detail')"><div class="product-img">💿<div class="avail-dot"></div></div><div class="product-body"><div class="product-name">PS Games</div><div class="product-cat">Gaming</div><div class="product-rating"><span class="stars">★★★★★</span><span class="rating-n">4.7</span></div><div class="product-price"><span class="price-val">₹120</span><span class="price-unit">/ day</span></div><button class="btn-rent" onclick="event.stopPropagation();guardedCheckout('PS Games','₹120')">Rent Now</button></div></div>
+        <!-- ENTERTAINMENT -->
+        <div class="product-card" onclick="showPage('detail')"><div class="product-img">📽️<div class="avail-dot"></div></div><div class="product-body"><div class="product-name">Projector</div><div class="product-cat">Entertainment</div><div class="product-rating"><span class="stars">★★★★★</span><span class="rating-n">4.9</span></div><div class="product-price"><span class="price-val">₹600</span><span class="price-unit">/ day</span></div><button class="btn-rent" onclick="event.stopPropagation();guardedCheckout('Projector','₹600')">Rent Now</button></div></div>
+        <div class="product-card" onclick="showPage('detail')"><div class="product-img">🔊<div class="avail-dot"></div></div><div class="product-body"><div class="product-name">Party Speaker</div><div class="product-cat">Entertainment</div><div class="product-rating"><span class="stars">★★★★★</span><span class="rating-n">4.8</span></div><div class="product-price"><span class="price-val">₹400</span><span class="price-unit">/ day</span></div><button class="btn-rent" onclick="event.stopPropagation();guardedCheckout('Party Speaker','₹400')">Rent Now</button></div></div>
+        <!-- APPLIANCES -->
+        <div class="product-card" onclick="showPage('detail')"><div class="product-img">💇<div class="avail-dot"></div></div><div class="product-body"><div class="product-name">Dyson Hair Dryer</div><div class="product-cat">Appliances</div><div class="product-rating"><span class="stars">★★★★★</span><span class="rating-n">4.9</span></div><div class="product-price"><span class="price-val">₹500</span><span class="price-unit">/ day</span></div><button class="btn-rent" onclick="event.stopPropagation();guardedCheckout('Dyson Hair Dryer','₹500')">Rent Now</button></div></div>
+        <div class="product-card" onclick="showPage('detail')"><div class="product-img">🌀<div class="avail-dot"></div></div><div class="product-body"><div class="product-name">Vacuum Cleaner</div><div class="product-cat">Appliances</div><div class="product-rating"><span class="stars">★★★★★</span><span class="rating-n">4.7</span></div><div class="product-price"><span class="price-val">₹300</span><span class="price-unit">/ day</span></div><button class="btn-rent" onclick="event.stopPropagation();guardedCheckout('Vacuum Cleaner','₹300')">Rent Now</button></div></div>
+        <div class="product-card" onclick="showPage('detail')"><div class="product-img">🍳<div class="avail-dot"></div></div><div class="product-body"><div class="product-name">Air Fryer</div><div class="product-cat">Appliances</div><div class="product-rating"><span class="stars">★★★★☆</span><span class="rating-n">4.6</span></div><div class="product-price"><span class="price-val">₹250</span><span class="price-unit">/ day</span></div><button class="btn-rent" onclick="event.stopPropagation();guardedCheckout('Air Fryer','₹250')">Rent Now</button></div></div>
+        <div class="product-card" onclick="showPage('detail')"><div class="product-img">📡<div class="avail-dot"></div></div><div class="product-body"><div class="product-name">Microwave</div><div class="product-cat">Appliances</div><div class="product-rating"><span class="stars">★★★★☆</span><span class="rating-n">4.5</span></div><div class="product-price"><span class="price-val">₹250</span><span class="price-unit">/ day</span></div><button class="btn-rent" onclick="event.stopPropagation();guardedCheckout('Microwave','₹250')">Rent Now</button></div></div>
+        <div class="product-card" onclick="showPage('detail')"><div class="product-img">💨<div class="avail-dot"></div></div><div class="product-body"><div class="product-name">Steam Cleaner</div><div class="product-cat">Appliances</div><div class="product-rating"><span class="stars">★★★★★</span><span class="rating-n">4.8</span></div><div class="product-price"><span class="price-val">₹350</span><span class="price-unit">/ day</span></div><button class="btn-rent" onclick="event.stopPropagation();guardedCheckout('Steam Cleaner','₹350')">Rent Now</button></div></div>
+        <!-- TOOLS & HOME -->
+        <div class="product-card" onclick="showPage('detail')"><div class="product-img">🔨<div class="avail-dot"></div></div><div class="product-body"><div class="product-name">Drill Machine</div><div class="product-cat">Tools & Home</div><div class="product-rating"><span class="stars">★★★★☆</span><span class="rating-n">4.6</span></div><div class="product-price"><span class="price-val">₹200</span><span class="price-unit">/ day</span></div><button class="btn-rent" onclick="event.stopPropagation();guardedCheckout('Drill Machine','₹200')">Rent Now</button></div></div>
+        <div class="product-card" onclick="showPage('detail')"><div class="product-img">🧰<div class="avail-dot"></div></div><div class="product-body"><div class="product-name">Tool Kit</div><div class="product-cat">Tools & Home</div><div class="product-rating"><span class="stars">★★★★☆</span><span class="rating-n">4.5</span></div><div class="product-price"><span class="price-val">₹150</span><span class="price-unit">/ day</span></div><button class="btn-rent" onclick="event.stopPropagation();guardedCheckout('Tool Kit','₹150')">Rent Now</button></div></div>
+        <div class="product-card" onclick="showPage('detail')"><div class="product-img">🪜<div class="avail-dot"></div></div><div class="product-body"><div class="product-name">Ladder</div><div class="product-cat">Tools & Home</div><div class="product-rating"><span class="stars">★★★★☆</span><span class="rating-n">4.4</span></div><div class="product-price"><span class="price-val">₹200</span><span class="price-unit">/ day</span></div><button class="btn-rent" onclick="event.stopPropagation();guardedCheckout('Ladder','₹200')">Rent Now</button></div></div>
+        <div class="product-card" onclick="showPage('detail')"><div class="product-img">🧹<div class="avail-dot"></div></div><div class="product-body"><div class="product-name">Cleaning Kit</div><div class="product-cat">Tools & Home</div><div class="product-rating"><span class="stars">★★★★☆</span><span class="rating-n">4.5</span></div><div class="product-price"><span class="price-val">₹180</span><span class="price-unit">/ day</span></div><button class="btn-rent" onclick="event.stopPropagation();guardedCheckout('Cleaning Kit','₹180')">Rent Now</button></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DETAIL ===== -->
+<div class="page" id="page-detail">
+  <div style="padding:18px 28px 0;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text3)">
+    <span style="cursor:pointer;color:var(--blue)" onclick="showPage('listing')">Gaming</span> / <span>PlayStation (PS5)</span>
+  </div>
+  <div class="detail-layout">
+    <div>
+      <div class="gallery-main">🎮</div>
+      <div class="gallery-thumbs">
+        <div class="thumb active">🎮</div>
+        <div class="thumb">🕹️</div>
+        <div class="thumb">💿</div>
+        <div class="thumb">📦</div>
+      </div>
+    </div>
+    <div>
+      <div class="detail-cat">Gaming · Console</div>
+      <div class="detail-title">PlayStation 5 — Full Console Bundle</div>
+      <div class="detail-rating"><span class="stars" style="font-size:14px">★★★★★</span><span style="font-size:13px;font-weight:600;margin-left:4px">4.9</span><span style="font-size:13px;color:var(--text3);margin-left:6px">(204 reviews)</span></div>
+      <div class="trust-badges"><span class="badge">✓ Verified</span><span class="badge">✓ Sanitized</span><span class="badge">✓ Insured</span><span class="badge" style="background:rgba(59,125,255,0.08);border-color:rgba(59,125,255,0.25);color:var(--blue)">⚡ Same-day delivery</span></div>
+      <div class="pricing-toggle">
+        <div class="price-tab active" onclick="setPriceTab(this,'₹700','per day')">Daily</div>
+        <div class="price-tab" onclick="setPriceTab(this,'₹4,200','per week')">Weekly</div>
+        <div class="price-tab" onclick="setPriceTab(this,'₹14,000','per month')">Monthly</div>
+      </div>
+      <div class="price-display" id="priceDisplay">₹700</div>
+      <div class="price-note" id="priceNote">per day · incl. delivery & pickup</div>
+      <div class="cal">
+        <div class="cal-hd"><span>April 2026</span><div style="display:flex;gap:8px"><span style="cursor:pointer;color:var(--text2)">‹</span><span style="cursor:pointer;color:var(--text2)">›</span></div></div>
+        <div class="cal-days">
+          <div class="cal-dn">Su</div><div class="cal-dn">Mo</div><div class="cal-dn">Tu</div><div class="cal-dn">We</div><div class="cal-dn">Th</div><div class="cal-dn">Fr</div><div class="cal-dn">Sa</div>
+          <div class="cal-d"></div><div class="cal-d"></div><div class="cal-d"></div><div class="cal-d">1</div><div class="cal-d">2</div><div class="cal-d">3</div><div class="cal-d">4</div>
+          <div class="cal-d">5</div><div class="cal-d">6</div><div class="cal-d">7</div><div class="cal-d">8</div><div class="cal-d">9</div><div class="cal-d unavailable">10</div><div class="cal-d unavailable">11</div>
+          <div class="cal-d">12</div><div class="cal-d">13</div><div class="cal-d">14</div><div class="cal-d">15</div><div class="cal-d">16</div><div class="cal-d">17</div><div class="cal-d">18</div>
+          <div class="cal-d">19</div><div class="cal-d">20</div><div class="cal-d">21</div><div class="cal-d today">22</div><div class="cal-d selected">23</div><div class="cal-d selected">24</div><div class="cal-d selected">25</div>
+          <div class="cal-d">26</div><div class="cal-d">27</div><div class="cal-d">28</div><div class="cal-d">29</div><div class="cal-d">30</div>
+        </div>
+      </div>
+      <div style="margin-bottom:20px;font-size:13px;color:var(--text2);line-height:1.6"><strong style="font-family:var(--font-display);font-size:14px;color:var(--text);display:block;margin-bottom:6px">What's Included</strong>PS5 Console · 1 DualSense Controller · 1 HDMI Cable · Power Adapter · Choose any 1 PS Game</div>
+      <div class="detail-actions">
+        <button class="btn-full-cart">Add to Wishlist</button>
+        <button class="btn-full-rent" onclick="guardedCheckout('PlayStation (PS5)','₹700')">Rent Now</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== HOW IT WORKS ===== -->
+<div class="page" id="page-how">
+  <div style="padding:60px 28px;text-align:center">
+    <div class="hero-badge" style="display:inline-flex;margin-bottom:16px">Simple. Fast. Reliable.</div>
+    <div class="section-title" style="font-size:38px;letter-spacing:-1px;margin-bottom:10px">How RentEase Works</div>
+    <p style="font-size:16px;color:var(--text2);max-width:460px;margin:0 auto 48px">From browsing to doorstep in minutes.</p>
+    <div class="steps-grid" style="margin-bottom:56px">
+      <div class="step-card"><div class="step-num">1</div><div class="step-icon">🔍</div><div class="step-title">Browse & choose</div><div class="step-desc">Search 14 products. Filter by price, duration, and availability.</div></div>
+      <div class="step-card"><div class="step-num">2</div><div class="step-icon">📅</div><div class="step-title">Select duration</div><div class="step-desc">Choose daily, weekly, or monthly. Pick your start date from the live calendar.</div></div>
+      <div class="step-card"><div class="step-num">3</div><div class="step-icon">🚚</div><div class="step-title">Get it delivered</div><div class="step-desc">We deliver same-day in metro cities. Sanitized, tested, and ready to use.</div></div>
+      <div class="step-card"><div class="step-num">4</div><div class="step-icon">📦</div><div class="step-title">Return with ease</div><div class="step-desc">Get a reminder before your rental ends. Schedule a free pickup or extend.</div></div>
+    </div>
+    <button class="btn-cta" onclick="showPage('listing')">Start Renting Today</button>
+  </div>
+</div>
+
+<!-- ===== DASHBOARD ===== -->
+<div class="page" id="page-dashboard">
+  <div class="dash-layout">
+    <div class="dash-side">
+      <div style="padding:14px 18px;margin-bottom:8px">
+        <div style="width:42px;height:42px;border-radius:50%;background:var(--blue);display:grid;place-items:center;font-size:15px;font-weight:700;color:#fff;margin-bottom:10px" id="dashAvatar">PR</div>
+        <div style="font-family:var(--font-display);font-size:13px;font-weight:600" id="dashName">Priya Ramesh</div>
+        <div style="font-size:11px;color:var(--text3)">Plus Member</div>
+      </div>
+      <div class="dash-item active" onclick="setDashTab(this,'rentals')">📦 Active Rentals</div>
+      <div class="dash-item" onclick="setDashTab(this,'history')">🕐 Order History</div>
+      <div class="dash-item" onclick="setDashTab(this,'wishlist')">❤️ Wishlist</div>
+      <div class="dash-item" onclick="setDashTab(this,'profile')">👤 Profile</div>
+      <div class="dash-item" style="margin-top:14px;border-top:0.5px solid var(--border);padding-top:14px" onclick="showPage('listing')">+ New Rental</div>
+      <div class="dash-item" style="color:var(--red);margin-top:6px" onclick="doLogout()">⎋ Log Out</div>
+    </div>
+    <div class="dash-content">
+      <div class="dash-title" id="dashTitle">Active Rentals</div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-label">Active Now</div><div class="stat-val">2</div></div>
+        <div class="stat-card"><div class="stat-label">Total Saved</div><div class="stat-val">₹38,500</div></div>
+        <div class="stat-card"><div class="stat-label">All Time Rentals</div><div class="stat-val">12</div></div>
+      </div>
+      <div class="rental-list">
+        <div class="rental-item"><div class="rental-emoji">🎮</div><div class="rental-info"><div class="rental-name">PlayStation (PS5)</div><div class="rental-dates">Apr 18 – Apr 25, 2026 · ₹4,900 total</div></div><span class="rental-status status-active">Active</span></div>
+        <div class="rental-item"><div class="rental-emoji">📽️</div><div class="rental-info"><div class="rental-name">Projector</div><div class="rental-dates">Apr 20 – Apr 22, 2026 · ₹1,200 total</div></div><span class="rental-status status-return">Return Tomorrow</span></div>
+        <div class="rental-item"><div class="rental-emoji">💇</div><div class="rental-info"><div class="rental-name">Dyson Hair Dryer</div><div class="rental-dates">Apr 15 – Apr 28, 2026 · ₹6,500 total</div></div><span class="rental-status status-active">Active</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CHECKOUT ===== -->
+<div class="page" id="page-checkout">
+  <div style="padding:22px 28px 0"><div style="font-family:var(--font-display);font-size:22px;font-weight:700;letter-spacing:-0.3px">Checkout</div></div>
+  <div class="checkout-layout">
+    <div>
+      <div class="co-card">
+        <div class="co-section-title">Rental Duration</div>
+        <div style="display:flex;gap:8px;margin-bottom:12px">
+          <div style="flex:1;padding:9px;text-align:center;border:0.5px solid var(--blue);border-radius:var(--radius-sm);cursor:pointer;background:rgba(59,125,255,0.08);color:var(--blue);font-size:13px;font-weight:600;font-family:var(--font-display)">Daily</div>
+          <div style="flex:1;padding:9px;text-align:center;border:0.5px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;color:var(--text2);font-size:13px">Weekly</div>
+          <div style="flex:1;padding:9px;text-align:center;border:0.5px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;color:var(--text2);font-size:13px">Monthly</div>
+        </div>
+        <div class="form-row" style="margin-bottom:12px"><div class="form-group"><label class="form-label">Start Date</label><input type="date" class="form-input" value="2026-04-22"></div><div class="form-group"><label class="form-label">End Date</label><input type="date" class="form-input" value="2026-04-25"></div></div>
+        <div style="background:rgba(34,211,160,0.07);border:0.5px solid rgba(34,211,160,0.18);border-radius:var(--radius-sm);padding:9px 13px;font-size:13px;color:var(--green)">✓ 3-day rental selected</div>
+      </div>
+      <div class="co-card">
+        <div class="co-section-title">Delivery Details</div>
+        <div class="form-row" style="margin-bottom:12px"><div class="form-group"><label class="form-label">First Name</label><input type="text" class="form-input" placeholder="Priya"></div><div class="form-group"><label class="form-label">Last Name</label><input type="text" class="form-input" placeholder="Ramesh"></div></div>
+        <div class="form-group"><label class="form-label">Phone Number</label><input type="text" class="form-input" placeholder="+91 98765 43210"></div>
+        <div class="form-group"><label class="form-label">Delivery Address</label><input type="text" class="form-input" placeholder="Flat no., Building, Street"></div>
+        <div class="form-row"><div class="form-group"><label class="form-label">City</label><input type="text" class="form-input" placeholder="Mumbai"></div><div class="form-group"><label class="form-label">Pincode</label><input type="text" class="form-input" placeholder="400001"></div></div>
+      </div>
+      <div class="co-card">
+        <div class="co-section-title">Payment Method</div>
+        <div class="pay-methods">
+          <div class="pay-method active" onclick="selectPay(this)"><div class="pay-icon">UPI</div><span class="pay-name">UPI (GPay, PhonePe, Paytm)</span><div class="pay-radio checked"></div></div>
+          <div class="pay-method" onclick="selectPay(this)"><div class="pay-icon">💳</div><span class="pay-name">Credit / Debit Card</span><div class="pay-radio"></div></div>
+          <div class="pay-method" onclick="selectPay(this)"><div class="pay-icon">🏦</div><span class="pay-name">Net Banking</span><div class="pay-radio"></div></div>
+          <div class="pay-method" onclick="selectPay(this)"><div class="pay-icon">👜</div><span class="pay-name">Wallet (Amazon Pay, Mobikwik)</span><div class="pay-radio"></div></div>
+        </div>
+      </div>
+      <div class="co-card" style="background:rgba(255,179,71,0.05);border-color:rgba(255,179,71,0.18)">
+        <div style="display:flex;align-items:center;justify-content:space-between"><div><div style="font-family:var(--font-display);font-size:13px;font-weight:600;margin-bottom:3px">🛡️ Damage Protection</div><div style="font-size:12px;color:var(--text2)">Cover accidental damage up to ₹50,000.</div></div><div style="display:flex;align-items:center;gap:8px"><span style="font-size:13px;color:var(--amber);font-weight:600;font-family:var(--font-display)">+₹49</span><input type="checkbox" checked style="accent-color:var(--blue);width:15px;height:15px"></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="order-summary">
+        <div style="font-family:var(--font-display);font-size:15px;font-weight:700;margin-bottom:14px">Order Summary</div>
+        <div class="order-item"><div class="order-img" id="checkoutProductEmoji">🎮</div><div><div class="order-name" id="checkoutProductName">PlayStation (PS5)</div><div class="order-sub">3 days · Apr 22–25</div></div></div>
+        <div class="order-sep"></div>
+        <div class="order-line"><span>Rental (3 days)</span><span id="checkoutSubtotal">₹2,100</span></div>
+        <div class="order-line"><span>Delivery fee</span><span style="color:var(--green)">Free</span></div>
+        <div class="order-line"><span>Damage protection</span><span>₹49</span></div>
+        <div class="order-line"><span>GST (18%)</span><span>₹386</span></div>
+        <div class="order-sep"></div>
+        <div class="order-total"><span>Total</span><span>₹2,535</span></div>
+        <div style="background:rgba(34,211,160,0.07);border:0.5px solid rgba(34,211,160,0.18);border-radius:var(--radius-sm);padding:7px 11px;font-size:12px;color:var(--green);margin:10px 0">✓ You save ₹52,000 vs. buying</div>
+        <button class="btn-full-rent" style="margin-top:4px" id="confirmPayBtn" onclick="confirmPayment()">Confirm & Pay ₹2,535</button>
+        <div style="text-align:center;font-size:11px;color:var(--text3);margin-top:8px">🔒 Secured by RazorPay · No hidden charges</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button class="chat-btn" title="Chat Support">💬</button>
+
+<script>
+var currentUser = null;
+var currentProduct = 'PlayStation (PS5)';
+
+var productEmojis = {
+  'PlayStation (PS5)': '🎮',
+  'PS Controllers': '🕹️',
+  'PS Games': '💿',
+  'Projector': '📽️',
+  'Party Speaker': '🔊',
+  'Dyson Hair Dryer': '💇',
+  'Vacuum Cleaner': '🌀',
+  'Air Fryer': '🍳',
+  'Microwave': '📡',
+  'Steam Cleaner': '💨',
+  'Drill Machine': '🔨',
+  'Tool Kit': '🧰',
+  'Ladder': '🪜',
+  'Cleaning Kit': '🧹'
+};
+
+var demoUsers = [
+  {email:'user@rentease.in',password:'rent123',name:'Priya Ramesh',initials:'PR'},
+  {email:'demo@rentease.in',password:'demo123',name:'Arjun Kapoor',initials:'AK'},
+  {email:'test@rentease.in',password:'test123',name:'Sneha Mehta',initials:'SM'}
+];
+
+function renderNav(){
+  var el = document.getElementById('navActions');
+  if(currentUser){
+    el.innerHTML = '<div class="user-menu"><div class="user-avatar" onclick="toggleDropdown()" id="navAvatar">'+currentUser.initials+'</div><div class="user-dd" id="userDropdown"><div class="dd-item" onclick="showPage(\'dashboard\')">📦 My Rentals</div><div class="dd-item" onclick="showPage(\'dashboard\')">👤 Profile</div><div class="dd-sep"></div><div class="dd-item danger" onclick="doLogout()">⎋ Log Out</div></div></div>';
+  } else {
+    el.innerHTML = '<button class="btn-ghost" onclick="showPage(\'login\')">Log in</button><button class="btn-blue" onclick="showPage(\'signup\')">Sign up</button>';
+  }
+}
+
+function toggleDropdown(){
+  var dd = document.getElementById('userDropdown');
+  if(dd) dd.classList.toggle('open');
+}
+document.addEventListener('click',function(e){
+  var menu = document.querySelector('.user-menu');
+  if(menu && !menu.contains(e.target)){var dd=document.getElementById('userDropdown');if(dd)dd.classList.remove('open');}
+});
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});
+  var pg = document.getElementById('page-'+id);
+  if(pg) pg.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+  var dd = document.getElementById('userDropdown');
+  if(dd) dd.classList.remove('open');
+  if(id==='dashboard' && currentUser){
+    var da = document.getElementById('dashAvatar');
+    var dn = document.getElementById('dashName');
+    if(da) da.textContent = currentUser.initials;
+    if(dn) dn.textContent = currentUser.name;
+  }
+}
+
+function showToast(title,msg,type){
+  var container = document.getElementById('toastContainer');
+  var id = 'toast-'+Date.now();
+  var toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.id = id;
+  var icon = type==='success' ? '<div class="toast-icon success">✓</div>' : '<div class="toast-icon info">ℹ</div>';
+  toast.innerHTML = icon+'<div class="toast-body"><div class="toast-title">'+title+'</div><div class="toast-msg">'+msg+'</div><div class="toast-bar"></div></div><div class="toast-close" onclick="dismissToast(\''+id+'\')">×</div>';
+  container.appendChild(toast);
+  setTimeout(function(){toast.classList.add('show')},50);
+  setTimeout(function(){dismissToast(id)},4500);
+}
+
+function dismissToast(id){
+  var t = document.getElementById(id);
+  if(t){t.classList.add('hide');setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t)},400);}
+}
+
+function doLogin(){
+  var email = document.getElementById('loginEmail').value.trim();
+  var pass = document.getElementById('loginPassword').value;
+  var errEl = document.getElementById('loginError');
+  var user = demoUsers.find(function(u){return u.email===email && u.password===pass});
+  if(!email||!pass){errEl.style.display='block';errEl.textContent='Please enter your email and password.';return}
+  if(user){
+    errEl.style.display='none';
+    currentUser = user;
+    renderNav();
+    showPage('home');
+    showToast('Welcome back, '+user.name.split(' ')[0]+'!','You have successfully signed in to RentEase.','success');
+  } else {
+    errEl.style.display='block';
+    errEl.textContent='Incorrect credentials. Try: user@rentease.in / rent123';
+  }
+}
+
+function doSocialLogin(provider){
+  currentUser = {name:'Demo User',initials:'DU',email:'demo@social.in'};
+  renderNav();
+  showPage('home');
+  showToast('Signed in with '+provider,'Welcome to RentEase! Start browsing rentals.','success');
+}
+
+function doSignup(){
+  currentUser = {name:'New User',initials:'NU',email:'new@rentease.in'};
+  renderNav();
+  showPage('home');
+  showToast('Account created!','Welcome to RentEase. Happy renting!','success');
+}
+
+function doLogout(){
+  currentUser = null;
+  renderNav();
+  showPage('login');
+  showToast('Logged out','You have been signed out successfully.','info');
+}
+
+function guardedCheckout(productName, price){
+  if(!currentUser){
+    showToast('Sign in required','Please log in to rent a product.','info');
+    setTimeout(function(){showPage('login')},800);
+    return;
+  }
+  currentProduct = productName;
+  document.getElementById('checkoutProductName').textContent = productName;
+  var em = productEmojis[productName] || '📦';
+  document.getElementById('checkoutProductEmoji').textContent = em;
+  showPage('checkout');
+}
+
+function selectPay(el){
+  document.querySelectorAll('.pay-method').forEach(function(m){
+    m.classList.remove('active');
+    m.querySelector('.pay-radio').classList.remove('checked');
+  });
+  el.classList.add('active');
+  el.querySelector('.pay-radio').classList.add('checked');
+}
+
+function confirmPayment(){
+  if(!currentUser){showToast('Please log in first','','info');showPage('login');return}
+  var btn = document.getElementById('confirmPayBtn');
+  btn.textContent = 'Processing...';
+  btn.disabled = true;
+  btn.style.opacity = '0.7';
+  setTimeout(function(){
+    btn.textContent = 'Confirm & Pay ₹2,535';
+    btn.disabled = false;
+    btn.style.opacity = '1';
+    var orderId = '#RE'+Math.floor(1000+Math.random()*9000);
+    document.getElementById('successProduct').textContent = currentProduct;
+    document.getElementById('successOrderId').textContent = orderId;
+    var overlay = document.getElementById('successOverlay');
+    overlay.classList.add('show');
+    showToast('Booking Confirmed!',currentProduct+' is on its way. Order '+orderId,'success');
+  },1600);
+}
+
+function closeSuccess(){
+  document.getElementById('successOverlay').classList.remove('show');
+}
+
+function setPriceTab(el,price,unit){
+  document.querySelectorAll('#page-detail .price-tab').forEach(function(t){t.classList.remove('active')});
+  el.classList.add('active');
+  document.getElementById('priceDisplay').textContent = price;
+  document.getElementById('priceNote').textContent = unit+' · incl. delivery & pickup';
+}
+
+function setDashTab(el,tab){
+  document.querySelectorAll('.dash-item').forEach(function(n){n.classList.remove('active')});
+  el.classList.add('active');
+  var titles={rentals:'Active Rentals',history:'Order History',wishlist:'Wishlist',profile:'Profile & Settings'};
+  document.getElementById('dashTitle').textContent = titles[tab]||tab;
+}
+
+renderNav();
+showPage('login');
+</script>
+</body>
+</html>
